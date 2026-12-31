@@ -2,7 +2,7 @@
 <html lang="fr" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>SEBAS le Madrilène — Média Sportif Indépendant | Real Madrid TV</title>
 
     <meta name="description" content="SEBAS le Madrilène : média sportif indépendant consacré au Real Madrid. Site en cours de développement par NTIC Solution.">
@@ -42,7 +42,13 @@
             --container: 1280px;
         }
 
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        /* CORRECTIF 1 : réserve la gouttière de scrollbar pour éviter le layout shift */
+        html {
+            scrollbar-gutter: stable;
+            background-color: var(--bg-black);
+        }
 
         body {
             background-color: var(--bg-black);
@@ -50,7 +56,13 @@
             font-family: var(--font-sans);
             line-height: 1.55;
             overflow-x: hidden;
+            min-height: 100dvh;
             -webkit-font-smoothing: antialiased;
+        }
+
+        /* CORRECTIF 2 : verrouillage scroll par classe, sans toucher au padding */
+        body.modal-open {
+            overflow: hidden;
         }
 
         a { text-decoration: none; color: inherit; transition: var(--transition); }
@@ -74,7 +86,7 @@
             background: linear-gradient(90deg, #1a1405, #2a2008, #1a1405);
             border-bottom: 1px solid var(--gold);
             color: var(--gold-light);
-            padding: 0.6rem 1.2rem;
+            padding: 0.6rem 2.25rem 0.6rem 1.2rem;
             font-size: 0.8rem;
             display: flex;
             align-items: center;
@@ -99,30 +111,45 @@
         .dev-banner .dev-close {
             position: absolute;
             right: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
             background: none;
             border: none;
             color: var(--gold-light);
             font-size: 0.95rem;
             cursor: pointer;
             opacity: 0.75;
-        }
-
-        /* MODALE DE BIENVENUE */
-        .welcome-overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(0,0,0,0.88);
-            backdrop-filter: blur(10px);
-            z-index: 3000;
+            width: 28px;
+            height: 28px;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 1.25rem;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.3s ease;
         }
-        .welcome-overlay.open { opacity: 1; pointer-events: auto; }
+
+        /* =========================================
+           MODALE DE BIENVENUE (CORRECTIF 3 : plus de backdrop-filter sur mobile)
+           ========================================= */
+        .welcome-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.92);
+            z-index: 3000;
+            display: none; /* CORRECTIF 4 : retiré du flux quand inactif */
+            align-items: center;
+            justify-content: center;
+            padding: 1.25rem;
+        }
+        .welcome-overlay.open {
+            display: flex;
+        }
+        @media (min-width: 769px) {
+            .welcome-overlay {
+                background: rgba(0, 0, 0, 0.85);
+                -webkit-backdrop-filter: blur(10px);
+                backdrop-filter: blur(10px);
+            }
+        }
+
         .welcome-box {
             background: linear-gradient(145deg, #121212, #0a0a0a);
             border: 1px solid var(--gold);
@@ -131,6 +158,7 @@
             width: 100%;
             padding: 2rem 1.75rem;
             text-align: center;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.85);
         }
         .welcome-box h2 {
             font-family: var(--font-serif);
@@ -173,7 +201,6 @@
             align-items: center;
             gap: 0.5rem;
             box-shadow: 0 10px 30px rgba(0,0,0,0.7);
-            backdrop-filter: blur(8px);
         }
         .floating-ntic:hover { background: var(--gold); color: #050505; }
 
@@ -214,11 +241,17 @@
             position: sticky;
             top: 0;
             z-index: 1000;
-            background: rgba(8, 8, 8, 0.92);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
+            background: rgba(8, 8, 8, 0.95);
             border-bottom: 1px solid var(--border-subtle);
         }
+        @media (min-width: 769px) {
+            header.main-header {
+                background: rgba(8, 8, 8, 0.92);
+                -webkit-backdrop-filter: blur(16px);
+                backdrop-filter: blur(16px);
+            }
+        }
+
         .nav-container {
             max-width: var(--container);
             margin: 0 auto;
@@ -504,8 +537,7 @@
         .player-overlay-msg {
             position: absolute;
             inset: 0;
-            background: rgba(5,5,5,0.82);
-            backdrop-filter: blur(6px);
+            background: rgba(5,5,5,0.85);
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -515,7 +547,7 @@
             text-align: center;
             padding: 1.25rem;
         }
-        .player-overlay-msg.hidden { opacity: 0; pointer-events: none; }
+        .player-overlay-msg.hidden { display: none; }
         .play-big-btn {
             width: 68px; height: 68px;
             border-radius: 50%;
@@ -615,11 +647,13 @@
             display: inline-flex;
             align-items: center;
             gap: 0.4rem;
+            flex-shrink: 0;
         }
         .ticker-track {
             display: flex;
             white-space: nowrap;
             animation: ticker 28s linear infinite;
+            will-change: transform;
         }
         .ticker-track:hover { animation-play-state: paused; }
         .ticker-item {
@@ -637,7 +671,7 @@
         }
 
         /* =========================================
-           ARTICLES — FLUX ÉDITORIAL
+           ARTICLES
            ========================================= */
         .section-container {
             max-width: var(--container);
@@ -777,7 +811,7 @@
         }
 
         /* =========================================
-           ÉDITORIAL (sans carte lourde)
+           ÉDITORIAL
            ========================================= */
         .editorial-banner {
             max-width: var(--container);
@@ -833,7 +867,7 @@
         }
 
         /* =========================================
-           MONÉTISATION (panneaux pleine largeur)
+           MONÉTISATION
            ========================================= */
         .monetization-section {
             max-width: var(--container);
@@ -940,30 +974,33 @@
         .footer-bottom a { color: var(--gold-light); font-weight: 600; }
 
         /* =========================================
-           MODAL ARTICLE
+           MODAL ARTICLE (CORRECTIF : display none/flex)
            ========================================= */
         .modal-overlay {
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.85);
-            backdrop-filter: blur(10px);
+            background: rgba(0, 0, 0, 0.9);
             z-index: 2000;
-            display: flex;
+            display: none;
             align-items: center;
             justify-content: center;
             padding: 1.25rem;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.3s ease;
         }
-        .modal-overlay.open { opacity: 1; pointer-events: auto; }
+        .modal-overlay.open { display: flex; }
+        @media (min-width: 769px) {
+            .modal-overlay {
+                background: rgba(0, 0, 0, 0.85);
+                -webkit-backdrop-filter: blur(10px);
+                backdrop-filter: blur(10px);
+            }
+        }
         .modal-box {
             background: #101010;
             border: 1px solid var(--gold);
             border-radius: 6px;
             max-width: 720px;
             width: 100%;
-            max-height: 88vh;
+            max-height: 88dvh;
             overflow-y: auto;
             padding: 2rem;
             position: relative;
@@ -991,7 +1028,7 @@
         }
 
         /* =========================================
-           RESPONSIVE MOBILE — FLUX ÉDITORIAL
+           RESPONSIVE
            ========================================= */
         @media (max-width: 1024px) {
             .hero-grid { grid-template-columns: 1fr; min-height: auto; }
@@ -1010,7 +1047,7 @@
                 top: 0; right: -100%;
                 width: 82%;
                 max-width: 320px;
-                height: 100vh;
+                height: 100dvh;
                 background: #0a0a0a;
                 border-left: 1px solid var(--border-subtle);
                 flex-direction: column;
@@ -1020,6 +1057,7 @@
                 gap: 0.25rem;
                 transition: right 0.35s cubic-bezier(0.16, 1, 0.3, 1);
                 z-index: 1500;
+                overflow-y: auto;
             }
             .nav-links.open { right: 0; box-shadow: -20px 0 50px rgba(0,0,0,0.9); }
             .nav-links a {
@@ -1034,55 +1072,39 @@
         }
 
         @media (max-width: 640px) {
-            /* Bandeau & top bar compacts */
             .dev-banner {
                 font-size: 0.72rem;
-                padding: 0.5rem 2rem 0.5rem 0.75rem;
+                padding: 0.5rem 2.25rem 0.5rem 0.75rem;
                 gap: 0.4rem;
             }
             .top-bar { font-size: 0.64rem; padding: 0.35rem 0.75rem; }
-            .top-bar > div:first-child { display: none; } /* garde uniquement le live */
+            .top-bar > div:first-child { display: none; }
 
             .nav-container { padding: 0.65rem 1rem; }
             .brand-title { font-size: 1.35rem; }
             .brand-subtitle { font-size: 0.6rem; }
             .brand-crown { width: 34px; height: 38px; }
 
-            /* HERO : une seule colonne fluide, sans cartes empilées */
             .hero { padding: 0 1rem; margin: 1rem auto; }
-            .hero-main {
-                padding: 1.25rem;
-                min-height: 380px;
-                border-radius: 4px;
-            }
+            .hero-main { padding: 1.25rem; min-height: 380px; border-radius: 4px; }
             .hero-title { font-size: 1.55rem; }
             .hero-excerpt { font-size: 0.88rem; margin-bottom: 1rem; }
-            .hero-side {
-                flex-direction: column;
-                gap: 0.75rem;
-                margin-top: 0.75rem;
-            }
-            .side-card {
-                min-height: 150px;
-                padding: 1rem;
-                border-radius: 4px;
-            }
+            .hero-side { flex-direction: column; gap: 0.75rem; margin-top: 0.75rem; }
+            .side-card { min-height: 150px; padding: 1rem; border-radius: 4px; }
             .side-card h3 { font-size: 1.02rem; }
 
-            /* TV */
             .tv-section { padding: 0 1rem; margin: 1.25rem auto; }
-            .tv-wrapper { padding: 1rem; gap: 1.1rem; border-left: none; border-right: none; }
-            .player-controls button span { display: none; } /* icônes seules */
+            .tv-wrapper { padding: 1rem; gap: 1.1rem; }
+            .player-controls button span { display: none; }
             .player-controls button { padding: 0.45rem 0.6rem; }
             .tv-info h2 { font-size: 1.25rem; }
             .tv-info p { font-size: 0.84rem; }
 
-            /* TICKER */
             .ticker-bar { margin: 1.25rem 0; }
             .ticker-label { padding: 0.55rem 0.85rem; font-size: 0.66rem; }
             .ticker-item { padding: 0 1.25rem; font-size: 0.76rem; }
 
-            /* ARTICLES : LISTE ÉDITORIALE HORIZONTALE (PLUS DE GROSSES CARTES) */
+            /* ARTICLES EN LISTE ÉDITORIALE */
             .section-container { padding: 0 1rem 2rem; }
             .section-header {
                 flex-direction: column;
@@ -1125,31 +1147,15 @@
                 aspect-ratio: auto;
                 border-radius: 4px;
                 border: 1px solid var(--border-light);
+                flex-shrink: 0;
             }
-            .card-tag { display: none; } /* trop petit sur mobile */
-            .card-body {
-                padding: 0;
-                flex: 1;
-                min-width: 0;
-            }
-            .card-meta {
-                font-size: 0.68rem;
-                margin-bottom: 0.25rem;
-                gap: 0.35rem;
-            }
+            .card-tag { display: none; }
+            .card-body { padding: 0; flex: 1; min-width: 0; }
+            .card-meta { font-size: 0.68rem; margin-bottom: 0.25rem; gap: 0.35rem; }
             .card-meta span:nth-child(2) { display: none; }
-            .card-title {
-                font-size: 0.95rem;
-                line-height: 1.28;
-                margin-bottom: 0.25rem;
-            }
-            .card-excerpt { display: none; } /* gain de place, on garde titre + méta */
-            .card-footer {
-                border-top: none;
-                padding-top: 0;
-                font-size: 0.68rem;
-                color: var(--gold);
-            }
+            .card-title { font-size: 0.95rem; line-height: 1.28; margin-bottom: 0.25rem; }
+            .card-excerpt { display: none; }
+            .card-footer { border-top: none; padding-top: 0; font-size: 0.68rem; }
             .card-footer span:first-child::before {
                 content: 'Lire ';
                 font-weight: 500;
@@ -1157,19 +1163,14 @@
                 text-transform: none;
             }
 
-            /* ÉDITORIAL compact */
             .editorial-banner { padding: 0 1rem; margin-bottom: 2rem; }
-            .editorial-box {
-                padding: 1.75rem 0.5rem;
-                gap: 1.25rem;
-            }
+            .editorial-box { padding: 1.75rem 0.5rem; gap: 1.25rem; }
             .editorial-quote { font-size: 1.15rem; }
             .stats-grid { gap: 0.8rem; }
             .stat-item { padding-left: 0.65rem; }
             .stat-number { font-size: 1.4rem; }
             .stat-label { font-size: 0.64rem; }
 
-            /* MONÉTISATION compacte */
             .monetization-section { padding: 0 1rem; gap: 1.5rem; margin-bottom: 2rem; }
             .luxe-panel { padding: 0.25rem 0 0.25rem 1rem; }
             .luxe-panel h3 { font-size: 1.25rem; }
@@ -1177,13 +1178,11 @@
             .newsletter-form input { min-width: 0; width: 100%; }
             .newsletter-form button { width: 100%; justify-content: center; }
 
-            /* FOOTER compact */
             footer { padding: 2rem 1rem 1.5rem; }
             .footer-grid { grid-template-columns: 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
             .footer-col h4 { margin-bottom: 0.65rem; }
             .footer-bottom { flex-direction: column; font-size: 0.72rem; text-align: left; }
 
-            /* Badge flottant compact */
             .floating-ntic {
                 font-size: 0.68rem;
                 padding: 0.45rem 0.75rem;
@@ -1209,25 +1208,6 @@
         <button class="dev-close" id="devClose" aria-label="Fermer le bandeau">
             <i class="fa-solid fa-xmark"></i>
         </button>
-    </div>
-
-    <!-- MODALE BIENVENUE -->
-    <div class="welcome-overlay" id="welcomeOverlay">
-        <div class="welcome-box">
-            <i class="fa-solid fa-circle-info" style="color:var(--gold); font-size:1.8rem;"></i>
-            <h2>Site en cours de développement</h2>
-            <p>
-                Le média <strong style="color:var(--gold-light);">SEBAS le Madrilène</strong> est actuellement conçu et développé par <strong style="color:var(--gold-light);">NTIC Solution</strong>.<br>
-                Pour toute question ou accompagnement web :
-            </p>
-            <a href="tel:+22605585868" class="welcome-phone">
-                <i class="fa-solid fa-phone"></i> +226 05 58 58 68
-            </a>
-            <div class="welcome-actions">
-                <a href="tel:+22605585868" class="btn-gold"><i class="fa-solid fa-phone-volume"></i> Appeler NTIC</a>
-                <button class="btn-outline" id="welcomeClose"><i class="fa-solid fa-arrow-right"></i> Découvrir</button>
-            </div>
-        </div>
     </div>
 
     <!-- BADGE FLOTTANT -->
@@ -1464,7 +1444,7 @@
                 <div class="partner-badges">
                     <span class="partner-badge"><i class="fa-solid fa-pen-fancy"></i> Brand Content</span>
                     <span class="partner-badge"><i class="fa-solid fa-bullhorn"></i> Sponsoring</span>
-                    <span class="partner-badge"><i class="fa-solid fa-calendar-star"></i> Événementiel</span>
+                    <span class="partner-badge"><i class="fa-solid fa-calendar-day"></i> Événementiel</span>
                     <span class="partner-badge"><i class="fa-solid fa-desktop"></i> Display</span>
                 </div>
                 <div style="margin-top: 1.2rem;">
@@ -1527,16 +1507,39 @@
         </div>
     </footer>
 
+    <!-- =========================================
+         MODALES PLACÉES EN FIN DE BODY (CORRECTIF 5)
+         ========================================= -->
+
     <!-- MODAL ARTICLE -->
-    <div class="modal-overlay" id="articleModal" onclick="closeModal(event)">
-        <div class="modal-box" onclick="event.stopPropagation()">
-            <button class="modal-close" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+    <div class="modal-overlay" id="articleModal">
+        <div class="modal-box">
+            <button class="modal-close" id="articleModalClose"><i class="fa-solid fa-xmark"></i></button>
             <span class="badge-category" id="modalCategory">Matchs</span>
             <h2 id="modalTitle">Titre</h2>
             <div class="card-meta" style="margin-bottom:1.2rem;">
                 <span style="color:var(--gold);">Par SEBAS le Madrilène</span> · <span id="modalDate">Aujourd'hui</span>
             </div>
             <div id="modalContent"></div>
+        </div>
+    </div>
+
+    <!-- MODALE BIENVENUE -->
+    <div class="welcome-overlay" id="welcomeOverlay" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+        <div class="welcome-box">
+            <i class="fa-solid fa-circle-info" style="color:var(--gold); font-size:1.8rem;"></i>
+            <h2 id="welcomeTitle">Site en cours de développement</h2>
+            <p>
+                Le média <strong style="color:var(--gold-light);">SEBAS le Madrilène</strong> est actuellement conçu et développé par <strong style="color:var(--gold-light);">NTIC Solution</strong>.<br>
+                Pour toute question ou accompagnement web :
+            </p>
+            <a href="tel:+22605585868" class="welcome-phone">
+                <i class="fa-solid fa-phone"></i> +226 05 58 58 68
+            </a>
+            <div class="welcome-actions">
+                <a href="tel:+22605585868" class="btn-gold"><i class="fa-solid fa-phone-volume"></i> Appeler NTIC</a>
+                <button class="btn-outline" id="welcomeClose"><i class="fa-solid fa-arrow-right"></i> Découvrir</button>
+            </div>
         </div>
     </div>
 
@@ -1638,6 +1641,16 @@
         });
 
         // =========================================
+        // STORAGE SÉCURISÉ (CORRECTIF 6)
+        // =========================================
+        function safeSessionGet(key) {
+            try { return sessionStorage.getItem(key); } catch { return null; }
+        }
+        function safeSessionSet(key, val) {
+            try { sessionStorage.setItem(key, val); } catch { /* ignore */ }
+        }
+
+        // =========================================
         // BANDEAU & MODALE NTIC
         // =========================================
         const devBanner = document.getElementById('devBanner');
@@ -1645,21 +1658,42 @@
         const welcomeOverlay = document.getElementById('welcomeOverlay');
         const welcomeClose = document.getElementById('welcomeClose');
 
-        window.addEventListener('DOMContentLoaded', () => {
-            if (!sessionStorage.getItem('nticWelcomeSeen')) {
-                setTimeout(() => welcomeOverlay.classList.add('open'), 400);
-            }
-        });
+        // CORRECTIF 7 : mémorise la position de scroll pour la restaurer
+        let savedScrollY = 0;
+
+        function openWelcome() {
+            savedScrollY = window.scrollY;
+            document.body.classList.add('modal-open');
+            document.body.style.top = `-${savedScrollY}px`;
+            document.body.style.position = 'fixed';
+            document.body.style.width = '100%';
+            welcomeOverlay.classList.add('open');
+        }
 
         function closeWelcome() {
             welcomeOverlay.classList.remove('open');
-            sessionStorage.setItem('nticWelcomeSeen', '1');
+            document.body.classList.remove('modal-open');
+            document.body.style.position = '';
+            document.body.style.top = '';
+            document.body.style.width = '';
+            window.scrollTo(0, savedScrollY);
+            safeSessionSet('nticWelcomeSeen', '1');
         }
+
+        // CORRECTIF 8 : n'affiche la modale qu'après le 1er rendu complet
+        window.addEventListener('load', () => {
+            if (!safeSessionGet('nticWelcomeSeen')) {
+                requestAnimationFrame(() => {
+                    setTimeout(openWelcome, 300);
+                });
+            }
+        });
 
         welcomeClose.addEventListener('click', closeWelcome);
         welcomeOverlay.addEventListener('click', (e) => {
             if (e.target === welcomeOverlay) closeWelcome();
         });
+
         devClose.addEventListener('click', () => { devBanner.style.display = 'none'; });
 
         // =========================================
@@ -1787,9 +1821,11 @@
         });
 
         // =========================================
-        // MODAL ARTICLE
+        // MODAL ARTICLE (même verrouillage propre)
         // =========================================
-        const modal = document.getElementById('articleModal');
+        const articleModal = document.getElementById('articleModal');
+        const articleModalClose = document.getElementById('articleModalClose');
+        let articleScrollY = 0;
 
         function openArticle(id) {
             const article = articlesData.find(a => a.id === id);
@@ -1800,19 +1836,33 @@
             document.getElementById('modalDate').textContent = article.date;
             document.getElementById('modalContent').innerHTML = article.content;
 
-            modal.classList.add('open');
-            document.body.style.overflow = 'hidden';
+            articleScrollY = window.scrollY;
+            document.body.classList.add('modal-open');
+            document.body.style.top = `-${articleScrollY}px`;
+            document.body.style.position = 'fixed';
+            document.body.style.width = '100%';
+            articleModal.classList.add('open');
         }
 
-        function closeModal(e) {
-            if (!e || e.target === modal) {
-                modal.classList.remove('open');
-                document.body.style.overflow = '';
-            }
+        function closeArticle() {
+            articleModal.classList.remove('open');
+            document.body.classList.remove('modal-open');
+            document.body.style.position = '';
+            document.body.style.top = '';
+            document.body.style.width = '';
+            window.scrollTo(0, articleScrollY);
         }
+
+        articleModalClose.addEventListener('click', closeArticle);
+        articleModal.addEventListener('click', (e) => {
+            if (e.target === articleModal) closeArticle();
+        });
 
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') { closeModal(); closeWelcome(); }
+            if (e.key === 'Escape') {
+                if (articleModal.classList.contains('open')) closeArticle();
+                if (welcomeOverlay.classList.contains('open')) closeWelcome();
+            }
         });
 
         // =========================================
@@ -1839,7 +1889,7 @@
             const docHeight = document.documentElement.scrollHeight - window.innerHeight;
             const progress = docHeight > 0 ? (window.scrollY / docHeight) * 100 : 0;
             document.getElementById('reading-progress').style.width = `${progress}%`;
-        });
+        }, { passive: true });
 
         // =========================================
         // NEWSLETTER & ANNÉE
